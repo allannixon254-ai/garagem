@@ -41,9 +41,8 @@ nav button.on{color:#fff;background:#0b3d91;box-shadow:inset 0 5px #ff6a13}
 
 <section id="uso">
 <div class="box res"><b class="big" style="font-size:2rem">Volta rápida</b>
-<div class="mut">Para buscar alguém, resolver algo na rua ou ir à academia: cerca de 2 a 3 km para ir e 2 a 3 km para voltar. É só escolher quem e o veículo, sem anotar km.</div>
+<div class="mut">Para buscar alguém, resolver algo na rua ou ir à academia: é só escolher quem foi e o veículo. Cada volta conta 6 km (ida e volta).</div>
 <label>Quem foi<select id="vq"></select></label>
-<label>Distância total<select id="vk"><option value="4">4 km</option><option value="5" selected>5 km</option><option value="6">6 km</option></select></label>
 <div class="g"><button type="button" class="full" data-rap="ranger">Fui de Ranger</button><button type="button" class="full" data-rap="xre">Fui de moto</button></div>
 <button type="button" class="full sec" id="notif">Ativar lembrete à noite</button></div>
 <h2>Uso completo</h2>
@@ -201,10 +200,8 @@ async function carregar(){
   try{itens=await api('GET')}
   catch(e){
     if(e===401){pedirPin(pin?'PIN incorreto.':'');return}
-    if(e===404||e===503||!location.protocol.startsWith('http')){
-      local=true;itens=JSON.parse(ler('ranger')||'[]');
-      aviso('Modo teste: o banco não está configurado. Os dados ficam só neste celular.');
-    }else{aviso('Sem conexão com o banco. Feche e abra o app quando tiver internet.');return}
+    if(!location.protocol.startsWith('http')){local=true;itens=JSON.parse(ler('ranger')||'[]')}
+    else{aviso(typeof e==='number'?`O banco de dados não respondeu (erro ${e}). Nada está sendo salvo.`:'Sem internet. Feche e abra o app quando tiver conexão.');return}
   }
   pronto=true;desenhar();
 }
@@ -371,7 +368,7 @@ $('#vq').innerHTML='<option value="">Escolha</option>'+NOMES.map(n=>`<option>${n
 $('#vq').value=ler('eu')||'';
 $('#vq').onchange=e=>gravar('eu',e.target.value);
 document.querySelectorAll('[data-rap]').forEach(b=>b.onclick=async()=>{
-  const quem=$('#vq').value,v=b.dataset.rap,m=v==='xre',km=+$('#vk').value;
+  const quem=$('#vq').value,v=b.dataset.rap,m=v==='xre',km=6;
   if(!quem)return alert('Escolha quem foi.');
   const litros=km/(m?+cfg.moto:+cfg.cidade),custo=Math.round(litros*(m?cfg.precoM:cfg.preco)*100)/100;
   const d={id:String(Date.now()),tipo:'uso',rapida:true,veic:v,quem,dataP:agora(),dataE:agora(),km,litros,custo,pago:0,pneu:km*(m?cfg.pneuM:cfg.pneu),oleo:km*(m?cfg.oleoM:cfg.oleo),outros:km*(m?cfg.outrosM:cfg.outros)};
