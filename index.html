@@ -40,6 +40,13 @@ nav button.on{color:#fff;background:#0b3d91;box-shadow:inset 0 5px #ff6a13}
 <div id="aviso" class="box bad" hidden></div>
 
 <section id="uso">
+<div class="box res"><b class="big" style="font-size:2rem">Volta rápida</b>
+<div class="mut">Para buscar alguém, resolver algo na rua ou ir à academia: cerca de 2 a 3 km para ir e 2 a 3 km para voltar. É só escolher quem e o veículo, sem anotar km.</div>
+<label>Quem foi<select id="vq"></select></label>
+<label>Distância total<select id="vk"><option value="4">4 km</option><option value="5" selected>5 km</option><option value="6">6 km</option></select></label>
+<div class="g"><button type="button" class="full" data-rap="ranger">Fui de Ranger</button><button type="button" class="full" data-rap="xre">Fui de moto</button></div>
+<button type="button" class="full sec" id="notif">Ativar lembrete à noite</button></div>
+<h2>Uso completo</h2>
 <div id="oleoAv" class="box m"></div>
 <form id="fUso">
 <fieldset><legend>Piloto e horário</legend>
@@ -170,7 +177,7 @@ async function enviarUso(i,fotos){
   try{
     fotos=fotos||(i.nfotos?await fotosDe(i.id):[]);
     const data=new Date(+i.id).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
-    const linhas=i.tipo==='uso'?[[i.quem,1],[`Pegou em: ${dt(i.dataP)}`],[`Entregou em: ${dt(i.dataE)}`],[`Km: ${i.kmI} a ${i.kmF} (${i.km} km)`],[`Percurso: ${{misto:'cidade e estrada',cidade:'cidade',estrada:'estrada'}[i.rota]}`],
+    const linhas=i.rapida?[[i.quem,1],[dt(i.dataP)],[`Volta rápida: ${i.km} km`],[`A repor: ${brl(i.custo)} (${num(i.litros,2)} L)`,1]]:i.tipo==='uso'?[[i.quem,1],[`Pegou em: ${dt(i.dataP)}`],[`Entregou em: ${dt(i.dataE)}`],[`Km: ${i.kmI} a ${i.kmF} (${i.km} km)`],[`Percurso: ${{misto:'cidade e estrada',cidade:'cidade',estrada:'estrada'}[i.rota]}`],
       ...detalhe(i).map(t=>[t]),[`${vd(i)==='xre'?'Gasolina':'Diesel'} a repor: ${brl(i.custo)} (${num(i.litros,2)} L)`,1],[`Já abasteceu: ${brl(i.pago)}`],
       [`Falta deste uso: ${brl(Math.max(0,i.custo-i.pago))}`,1],[`Pegou ${i.limpaP.toLowerCase()} e entregou ${i.limpaE.toLowerCase()}`],
       [`Desgaste estimado: ${brl(i.pneu+i.oleo+i.outros)}`],...(i.obs?[[`Observação: ${i.obs}`,1]]:[])]
@@ -225,7 +232,7 @@ function relatorio(){
   const u=r.filter(i=>i.tipo==='uso'),soma=(a,k)=>a.reduce((x,i)=>x+(+i[k]||0),0),quando=i=>`${dt(i.dataP||+i.id)}, ${i.quem}, ${NV[vd(i)]}`;
   const L=[[q||'Todos os usuários',1],[`${v?NV[v]:'Ranger e XRE'}, ${m?m.split('-').reverse().join('/'):'todo o período'}`]];
   const ver=x=>t==='tudo'||t===x;
-  if(ver('km'))L.push(['Quilômetros e combustível',1],[`Usos: ${u.length}`],...Object.keys(NV).filter(k=>!v||k===v).map(k=>{const a=u.filter(i=>vd(i)===k);return[`${NV[k]}: ${num(soma(a,'km'),0)} km, ${num(soma(a,'litros'),1)} L, ${brl(soma(a,'custo'))}`]}),[`Já abasteceu: ${brl(soma(r,'pago'))}`]);
+  if(ver('km'))L.push(['Quilômetros e combustível',1],[`Usos: ${u.length}, sendo ${u.filter(i=>i.rapida).length} volta(s) rápida(s)`],...Object.keys(NV).filter(k=>!v||k===v).map(k=>{const a=u.filter(i=>vd(i)===k);return[`${NV[k]}: ${num(soma(a,'km'),0)} km, ${num(soma(a,'litros'),1)} L, ${brl(soma(a,'custo'))}`]}),[`Já abasteceu: ${brl(soma(r,'pago'))}`]);
   if(ver('man')){const a=u.filter(i=>i.manut||i.oleoT==='sim');L.push([`Manutenções: ${a.length}`,1],[`Total informado: ${brl(soma(a,'manutR'))}`],...a.map(i=>[`${quando(i)}: ${[i.oleoT==='sim'?'troca de óleo':'',i.manut].filter(Boolean).join(', ')}`]))}
   if(ver('lav')){const a=u.filter(i=>i.lavou);L.push([`Lavagens: ${a.length}`,1],...a.map(i=>[quando(i)]))}
   if(ver('bat')){const a=u.filter(i=>i.batida);L.push([`Bateu: ${a.filter(i=>i.batida==='bateu').length}. Encontrou avaria: ${a.filter(i=>i.batida==='achou').length}`,1],...a.map(i=>[`${quando(i)}: ${BAT[i.batida]}${i.obs?'. '+i.obs:''}${i.nfotos?' (com foto)':''}`]))}
@@ -236,15 +243,16 @@ function mostrarRel(){
   s.innerHTML='<option value="">Todos</option>'+pessoas().map(n=>`<option>${n}</option>`).join('');s.value=v;
   $('#saida').innerHTML=relatorio().map(([t,b])=>`<div style="margin-top:6px;${b?'font-weight:700':''}">${t.replace(/</g,'&lt;')}</div>`).join('');
 }
-const detalhe=i=>[...(vd(i)==='xre'?[`Combustível: pegou com ${nivel(i.nivP)}, entregou com ${nivel(i.nivE)}`,...(i.painel?[`Painel: ${num(i.painel)} km/l`]:[]),`Óleo: ${i.oleoT==='sim'?'trocado':'não foi necessário'}`]
+const detalhe=i=>i.rapida?['Volta rápida (ida e volta)']:[...(vd(i)==='xre'?[`Combustível: pegou com ${nivel(i.nivP)}, entregou com ${nivel(i.nivE)}`,...(i.painel?[`Painel: ${num(i.painel)} km/l`]:[]),`Óleo: ${i.oleoT==='sim'?'trocado':'não foi necessário'}`]
   :[`Autonomia: pegou com ${i.auto} km, entregou com ${i.autoF??'-'} km`,i.kml?`Consumo real: ${num(i.kml)} km/l`:'Calculado pela média de consumo']),...extras(i)];
+const kmRap=u=>u?itens.filter(i=>i.rapida&&vd(i)===veic&&i.id>u.id).reduce((t,i)=>t+i.km,0):0;
 function modo(){
   const m=veic==='xre';
   document.querySelectorAll('.r,.m').forEach(el=>{const off=el.classList.contains('m')!==m;el.hidden=off;el.querySelectorAll('input,select').forEach(i=>i.disabled=off)});
   $('#tit').textContent=NV[veic];$('#sub').textContent=m?'Honda 2026, gasolina. Diário de bordo da família':'2017, diesel 4x4. Diário de bordo da família';
   document.querySelectorAll('.veic button').forEach(b=>b.classList.toggle('on',b.dataset.v===veic));
 }
-const usos=()=>itens.filter(i=>i.tipo==='uso'&&vd(i)===veic).sort((a,b)=>a.kmF-b.kmF);
+const usos=()=>itens.filter(i=>i.tipo==='uso'&&!i.rapida&&vd(i)===veic).sort((a,b)=>a.kmF-b.kmF);
 function calcular(f){
   const km=f.kmF.value-f.kmI.value,m=veic==='xre';
   if(!f.kmI.value||!f.kmF.value||km<=0)return null;
@@ -261,7 +269,8 @@ function calcular(f){
 function previa(){
   const f=$('#fUso'),c=calcular(f),ult=usos().pop(),m=veic==='xre';
   let h='';
-  if(ult&&f.kmI.value&&+f.kmI.value!==ult.kmF)h+=`<p class="bad">O último uso terminou em ${ult.kmF} km. Confira o km inicial: alguém pode não ter registrado.</p>`;
+  const rk=kmRap(ult),gap=ult?f.kmI.value-ult.kmF:0;
+  if(ult&&f.kmI.value&&(gap<0||gap>rk*1.2+1))h+=`<p class="bad">O último uso terminou em ${ult.kmF} km. Confira o km inicial: alguém pode não ter registrado.</p>`;
   if(m&&ultOleo()&&f.kmF.value-ultOleo()>=1000&&f.oleoT.value==='nao')h+=`<p class="bad">Já passou de 1000 km desde a última troca de óleo. Troque o óleo.</p>`;
   if(c)h+=`<div class="box res"><div>Para repor, abasteça</div><div class="big">${brl(c.custo)}</div>
   <div>${num(c.litros,2)} litros de ${m?'gasolina':'diesel S10'} para ${num(c.km,0)} km</div>
@@ -280,7 +289,7 @@ function desenhar(){
   terceiro(f);terceiro($('#fAb'));modo();
   const o=ultOleo(),falta=o+1000-Math.max(o,usos().pop()?.kmF||0);
   $('#oleoAv').innerHTML=veic!=='xre'?'':!o?'Informe em Ajustes o km da última troca de óleo.':falta>0?`Próxima troca de óleo em ${o+1000} km (faltam ${falta} km).`:'<span class="bad">Troca de óleo vencida.</span>';
-  if(ult&&!f.kmI.value)f.kmI.value=ult.kmF;
+  if(ult&&!f.kmI.value&&!kmRap(ult))f.kmI.value=ult.kmF;
   $('#saldos').innerHTML=pessoas().map(n=>{
     const m=itens.filter(i=>i.quem===n),km=v=>m.filter(i=>vd(i)===v).reduce((t,i)=>t+(i.km||0),0),sujas=m.filter(i=>i.limpaP==='Limpa'&&i.limpaE==='Suja').length;
     return`<div class="box"><b>${n}</b>${Object.keys(NV).map(v=>`<div class="row"><span>${NV[v]} (${num(km(v),0)} km)</span><b class="${saldo(n,v)>.01?'bad':''}">${sit(saldo(n,v))}</b></div>`).join('')}
@@ -289,7 +298,7 @@ function desenhar(){
   if(r.length)$('#saldos').innerHTML+=`<div class="box res"><div class="row"><b>Consumo real da Ranger</b><b>${num(rk/rl)} km/l</b></div><div class="mut">Média de ${r.length} uso(s), ${num(rk,0)} km.</div></div>`;
   $('#hist').innerHTML=itens.filter(i=>i.id!=='cfg'&&vd(i)===veic).sort((a,b)=>b.id.localeCompare(a.id)).map(i=>`<div class="box">
     <div class="row"><b>${i.quem}</b><span class="mut">${new Date(+i.id).toLocaleDateString('pt-BR')}</span></div>
-    ${i.tipo==='uso'?`<div>${i.kmI} a ${i.kmF} km (${i.km} km), ${{misto:'cidade e estrada',cidade:'cidade',estrada:'estrada'}[i.rota]}</div>
+    ${i.rapida?`<div><b>Volta rápida</b>: ${i.km} km, ${brl(i.custo)} (${num(i.litros,2)} L)</div>`:i.tipo==='uso'?`<div>${i.kmI} a ${i.kmF} km (${i.km} km), ${{misto:'cidade e estrada',cidade:'cidade',estrada:'estrada'}[i.rota]}</div>
     <div>Pegou: ${dt(i.dataP)}. Entregou: ${dt(i.dataE)}</div>
     <div>Combustível: ${brl(i.custo)} (${num(i.litros,2)} L). Abasteceu: ${brl(i.pago)}</div>
     <div class="mut">${detalhe(i).join('. ')}. Pegou ${i.limpaP.toLowerCase()}, entregou ${i.limpaE.toLowerCase()}. Desgaste: ${brl(i.pneu+i.oleo+i.outros)}</div>`
@@ -358,6 +367,40 @@ document.querySelector('nav').onclick=e=>{
   document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==t);
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b===e.target));
 };
+$('#vq').innerHTML='<option value="">Escolha</option>'+NOMES.map(n=>`<option>${n}</option>`).join('');
+$('#vq').value=ler('eu')||'';
+$('#vq').onchange=e=>gravar('eu',e.target.value);
+document.querySelectorAll('[data-rap]').forEach(b=>b.onclick=async()=>{
+  const quem=$('#vq').value,v=b.dataset.rap,m=v==='xre',km=+$('#vk').value;
+  if(!quem)return alert('Escolha quem foi.');
+  const litros=km/(m?+cfg.moto:+cfg.cidade),custo=Math.round(litros*(m?cfg.precoM:cfg.preco)*100)/100;
+  const d={id:String(Date.now()),tipo:'uso',rapida:true,veic:v,quem,dataP:agora(),dataE:agora(),km,litros,custo,pago:0,pneu:km*(m?cfg.pneuM:cfg.pneu),oleo:km*(m?cfg.oleoM:cfg.oleo),outros:km*(m?cfg.outrosM:cfg.outros)};
+  if(await salvar(d,b))alert(`Volta rápida anotada (${NV[v]}). A repor: ${brl(custo)}`);
+});
+$('#notif').onclick=async()=>{
+  const quem=$('#vq').value;
+  if(!quem)return alert('Escolha seu nome em "Quem foi".');
+  if(local||!('serviceWorker' in navigator)||!('PushManager' in window))return alert('Este celular não permite ativar aqui. No iPhone, adicione o app à Tela de Início e abra por lá.');
+  try{
+    if(await Notification.requestPermission()!=='granted')return alert('Permita as notificações nas configurações do navegador.');
+    await navigator.serviceWorker.register('/sw.js');
+    const reg=await navigator.serviceWorker.ready,h={'x-pin':encodeURIComponent(pin),'Content-Type':'application/json'};
+    const r=await fetch('/api/push',{headers:h});if(!r.ok)throw 0;
+    const{chave}=await r.json();
+    const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:chave});
+    const p=await fetch('/api/push',{method:'POST',headers:h,body:JSON.stringify({quem,sub})});if(!p.ok)throw 0;
+    alert('Lembrete ativado neste celular.');
+  }catch(e){alert('Não consegui ativar. Confira a internet e tente de novo.')}
+};
+function abrirLembrete(){
+  const q=new URLSearchParams(location.search);
+  if(!q.get('valor'))return;
+  veic=q.get('v')==='xre'?'xre':'ranger';desenhar();
+  document.querySelector('[data-t=contas]').click();
+  const f=$('#fAb');f.quem.value=q.get('quem');f.pago.value=q.get('valor');
+  alert('Já abasteceu? Se sim, confira o valor e toque em "Salvar abastecimento".');
+  history.replaceState(null,'','/');
+}
 modo();
-carregar();
+carregar().then(()=>{if(pronto)abrirLembrete()});
 </script></body></html>
