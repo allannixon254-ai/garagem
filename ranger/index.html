@@ -1,0 +1,403 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Garagem da Família</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:ital,wght@1,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e4e2dc;--card:#fff;--tx:#161a1f;--mut:#535b64;--line:#c4c1b8;--blue:#0b3d91;--or:#ff6a13;--bad:#b3261e;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#101215;--card:#1b1f24;--tx:#f0f1f2;--mut:#a3acb6;--line:#343b44;--blue:#7fb0ff;--bad:#ff8a80;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 Barlow,system-ui,sans-serif;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+header{position:relative;background:linear-gradient(115deg,#0a0d12 55%,#0b3d91 55%,#0b3d91 80%,#ff6a13 80%,#ff6a13 84%,#0a0d12 84%);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 16px 30px}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;background:repeating-linear-gradient(120deg,var(--bg) 0 11px,transparent 11px 22px)}
+h1,h2,legend,.big,button{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-style:italic;font-weight:800;letter-spacing:.02em}
+h1{max-width:520px;margin:auto;font-size:2.6rem;line-height:1}
+header p{max-width:520px;margin:4px auto 0;font-weight:600;color:#dbe4f3}
+main{max-width:520px;margin:auto;padding:14px}
+h2,legend{font-size:1.35rem}h2{margin:20px 0 8px}
+fieldset{border:0;margin:0 0 14px;padding:4px 14px 14px;background:var(--card);border-radius:4px 18px 4px 4px;box-shadow:0 3px 0 var(--line);min-width:0}
+legend{float:left;width:100%;padding:8px 0 4px;border-bottom:3px solid var(--or)}legend+*{clear:both}
+.box{background:var(--card);border-radius:4px 18px 4px 4px;box-shadow:0 3px 0 var(--line);border-left:6px solid var(--blue);padding:14px;margin-bottom:12px}
+label{display:block;font-size:.95rem;font-weight:600;color:var(--mut);margin-top:12px}
+input,select{width:100%;font:inherit;font-size:1.15rem;padding:12px;margin-top:4px;border:2px solid var(--line);border-radius:4px;background:var(--bg);color:var(--tx)}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--or);outline-offset:1px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+button{cursor:pointer;border:0;border-radius:4px 14px;padding:14px;background:#ff6a13;color:#140800;font-size:1.3rem}
+.full{width:100%;margin-top:16px}
+.del{background:none;color:var(--bad);padding:8px 0;font-size:1rem}
+.res{background:#0a0d12;color:#fff;border-left-color:var(--or);--mut:#b4bfcc;--bad:#ff8a80}
+.big{font-size:3.4rem;line-height:1.1;color:#ff8a3d;font-variant-numeric:tabular-nums}.res .row b{font-size:1.2rem}
+.row{display:flex;justify-content:space-between;gap:10px}.mut{color:var(--mut);font-size:.92rem}.bad{color:var(--bad);font-weight:700}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0a0d12;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;min-width:0;background:none;color:#aab4c0;border-radius:0;padding:18px 1px;font-size:1rem}
+nav button.on{color:#fff;background:#0b3d91;box-shadow:inset 0 5px #ff6a13}
+[hidden]{display:none!important}
+#ver{position:fixed;inset:0;z-index:5;overflow:auto;background:var(--bg);padding:calc(14px + env(safe-area-inset-top)) 14px 30px}
+#ver img{display:block;max-width:100%;margin:12px auto;border:1px solid var(--line)}
+.veic{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:520px;margin:12px auto 0}.veic button{background:#0a0d12;color:#fff;border:2px solid #56627a}.veic button.on{background:#ff6a13;color:#140800;border-color:#ff6a13}
+.sec{background:var(--card);color:var(--tx);border:2px solid var(--blue)}
+</style></head><body><header><h1 id="tit">Ranger XLT</h1><p id="sub"></p><div class="veic"><button type="button" data-v="ranger">Ranger XLT</button><button type="button" data-v="xre">XRE 190</button></div></header>
+<main>
+<div id="aviso" class="box bad" hidden></div>
+
+<section id="uso">
+<div class="box res"><b class="big" style="font-size:2rem">Volta rápida</b>
+<div class="mut">Para buscar alguém, resolver algo na rua ou ir à academia: é só escolher quem foi e o veículo. Cada volta conta 6 km (ida e volta).</div>
+<label>Quem foi<select id="vq"></select></label>
+<div class="g"><button type="button" class="full" data-rap="ranger">Fui de Ranger</button><button type="button" class="full" data-rap="xre">Fui de moto</button></div>
+<button type="button" class="full sec" id="notif">Ativar lembrete à noite</button></div>
+<h2>Uso completo</h2>
+<div id="oleoAv" class="box m"></div>
+<form id="fUso">
+<fieldset><legend>Piloto e horário</legend>
+<label>Quem usou<select name="quem" required></select></label>
+<label class="terc" hidden>Nome do terceiro<input name="nomeT" maxlength="40"></label>
+<label>Data e hora em que pegou<input name="dataP" type="datetime-local" required></label>
+<label>Data e hora em que entregou<input name="dataE" type="datetime-local" required></label>
+</fieldset>
+<fieldset><legend>Painel</legend>
+<div class="g"><label>Km inicial<input name="kmI" type="number" inputmode="numeric" min="0" required></label>
+<label>Km final<input name="kmF" type="number" inputmode="numeric" min="0" required></label></div>
+<div class="g m"><label>Combustível ao pegar<select name="nivP" required><option value="">Escolha</option><option value="0">Reserva</option><option value="1">1 risco</option><option value="2">2 riscos</option><option value="3">3 riscos (metade)</option><option value="4">4 riscos</option><option value="5">5 riscos</option><option value="6">6 riscos (completa)</option></select></label>
+<label>Ao entregar<select name="nivE" required><option value="">Escolha</option><option value="0">Reserva</option><option value="1">1 risco</option><option value="2">2 riscos</option><option value="3">3 riscos (metade)</option><option value="4">4 riscos</option><option value="5">5 riscos</option><option value="6">6 riscos (completa)</option></select></label></div>
+<label class="m">km/l marcado no painel (opcional)<input name="painel" type="number" inputmode="decimal" step="0.1" min="0"></label>
+<label class="r">Autonomia no painel ao pegar (km)<input name="auto" type="number" inputmode="numeric" min="0" required></label>
+<label class="r">Autonomia no painel ao entregar (km)<input name="autoF" type="number" inputmode="numeric" min="0" required></label>
+<label>Onde rodou<select name="rota"><option value="misto">Cidade e estrada</option><option value="cidade">Cidade</option><option value="estrada">Estrada</option></select></label>
+</fieldset>
+<fieldset><legend>Estado e abastecimento</legend>
+<div class="g"><label>Pegou<select name="limpaP" required><option value="">Escolha</option><option>Limpa</option><option>Suja</option></select></label>
+<label>Entregou<select name="limpaE" required><option value="">Escolha</option><option>Limpa</option><option>Suja</option></select></label></div>
+<label>Já abasteceu? Valor em R$<input name="pago" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00"></label>
+<div class="g"><label>Lavou o veículo?<select name="lavou"><option value="">Não</option><option value="sim">Sim</option></select></label>
+<label>Batida ou arranhado<select name="batida"><option value="">Nenhum</option><option value="achou">Já encontrei</option><option value="bateu">Eu bati</option></select></label></div>
+<label>Fez manutenção? Qual<input name="manut" maxlength="80" placeholder="Deixe vazio se não fez"></label>
+<label>Valor da manutenção (R$)<input name="manutR" type="number" inputmode="decimal" step="0.01" min="0"></label>
+<label>Observação (batida, arranhado, defeito)<input name="obs" maxlength="200"></label>
+<label>Fotos (até 3)<input name="fotos" type="file" accept="image/*" multiple></label>
+<label class="m">Trocou o óleo?<select name="oleoT" required><option value="nao">Não foi necessário (não atingiu a km)</option><option value="sim">Sim, troquei</option></select></label>
+<label class="r"><input name="ab" type="checkbox" style="width:auto"> Abasteci antes de anotar a autonomia de entrega</label>
+</fieldset>
+<div id="previa"></div>
+<button class="full">Salvar uso</button>
+</form></section>
+
+<section id="contas" hidden>
+<div id="saldos"></div>
+<button class="full" id="envS">Enviar saldos no WhatsApp</button>
+<h2>Registrar abastecimento</h2>
+<form id="fAb" class="box">
+<label>Quem abasteceu<select name="quem" required></select></label>
+<label class="terc" hidden>Nome do terceiro<input name="nomeT" maxlength="40"></label>
+<label>Valor pago (R$)<input name="pago" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
+<button class="full">Salvar abastecimento</button></form>
+</section>
+
+<section id="hist" hidden></section>
+
+<section id="rel" hidden>
+<form id="fRel" class="box">
+<label>Usuário<select name="rq"></select></label>
+<label>Relatório<select name="rt"><option value="tudo">Completo</option><option value="km">Quilômetros e combustível</option><option value="man">Manutenção</option><option value="lav">Lavagens</option><option value="bat">Batidas e arranhados</option></select></label>
+<label>Veículo<select name="rv"><option value="">Os dois</option><option value="ranger">Ranger XLT</option><option value="xre">XRE 190</option></select></label>
+<label>Mês (vazio mostra tudo)<input name="rm" type="month"></label>
+</form>
+<div id="saida" class="box"></div>
+<button class="full" id="envR">Enviar relatório no WhatsApp</button>
+</section>
+
+<section id="ajustes" hidden>
+<form id="fCfg" class="box">
+<label>Preço do diesel S10 (R$/litro)<input name="preco" type="number" step="0.01" min="0.01" required></label>
+<label>Cidade (km/l)<input name="cidade" type="number" step="0.1" min="1" required></label>
+<label>Estrada (km/l)<input name="estrada" type="number" step="0.1" min="1" required></label>
+<label>Cidade e estrada, igual ao painel (km/l)<input name="misto" type="number" step="0.1" min="1" required></label>
+<label>Pneus (R$ por km)<input name="pneu" type="number" step="0.01" min="0" required></label>
+<label>Óleo e filtros (R$ por km)<input name="oleo" type="number" step="0.01" min="0" required></label>
+<label>Freios, revisão e outros (R$ por km)<input name="outros" type="number" step="0.01" min="0" required></label>
+<h2>XRE 190</h2>
+<label>Preço da gasolina (R$/litro)<input name="precoM" type="number" step="0.01" min="0.01" required></label>
+<label>Consumo (km/l)<input name="moto" type="number" step="0.1" min="1" required></label>
+<label>Pneus (R$ por km)<input name="pneuM" type="number" step="0.01" min="0" required></label>
+<label>Óleo (R$ por km)<input name="oleoM" type="number" step="0.01" min="0" required></label>
+<label>Relação, freios e outros (R$ por km)<input name="outrosM" type="number" step="0.01" min="0" required></label>
+<label>Km da última troca de óleo (0 se não souber)<input name="kmOleo" type="number" min="0" required></label>
+<p class="mut">Os custos de desgaste são estimativas. Ajuste com as notas da oficina de vocês.</p>
+<button class="full">Salvar ajustes</button></form></section>
+</main>
+<div id="ver" hidden><button class="full" id="comp">Compartilhar no WhatsApp</button>
+<button class="full sec" id="fechar">Fechar</button><img id="img" alt="Resumo para enviar"></div>
+<nav><button data-t="uso" class="on">Novo uso</button><button data-t="contas">Contas</button><button data-t="hist">Histórico</button><button data-t="rel">Relatórios</button><button data-t="ajustes">Ajustes</button></nav>
+<script>
+const NOMES=['Allan Nixon','Clay Nixon','Victor Vinícius'];
+let cfg={id:'cfg',preco:6.59,cidade:8.3,estrada:9.5,misto:9,precoM:6.5,moto:33,pneuM:.05,oleoM:.05,outrosM:.05,kmOleo:0,pneu:.10,oleo:.08,outros:.15};
+let itens=[],local=false,pronto=false,pin='';
+const $=s=>document.querySelector(s),brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),num=(v,d=1)=>v.toLocaleString('pt-BR',{maximumFractionDigits:d});
+const ler=k=>{try{return localStorage.getItem(k)}catch(e){return null}},gravar=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const aviso=t=>{$('#aviso').textContent=t;$('#aviso').hidden=!t};
+
+const memF={};
+async function fotosDe(id){
+  if(local)return memF[id]||JSON.parse(ler('f'+id)||'[]');
+  const r=await fetch('/api/viagens?fotos='+id,{headers:{'x-pin':encodeURIComponent(pin)}});
+  if(!r.ok)throw r.status;
+  return r.json();
+}
+const abrirImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+async function reduzir(file){
+  const u=URL.createObjectURL(file),i=await abrirImg(u),k=Math.min(1,1000/Math.max(i.width,i.height)),c=document.createElement('canvas');
+  c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  return c.toDataURL('image/jpeg',.7);
+}
+let arquivo;
+async function imagem(titulo,linhas,fotos=[]){
+  const imgs=await Promise.all(fotos.map(abrirImg)),W=1080,M=60,c=document.createElement('canvas'),x=c.getContext('2d');
+  const fonte=b=>x.font=(b?'bold 46px':'38px')+' system-ui,sans-serif';
+  const txt=[];
+  for(const [t,b] of linhas){
+    fonte(b);let l='';
+    for(const ch of t.split(' ').flatMap(p=>x.measureText(p).width>W-2*M?p.match(/.{1,30}/g):[p])){
+      if(l&&x.measureText(l+' '+ch).width>W-2*M){txt.push([l,b]);l=ch}else l=l?l+' '+ch:ch;
+    }
+    txt.push([l,b]);
+  }
+  const alt=i=>i.height*(W-2*M)/i.width;
+  c.width=W;c.height=220+txt.length*64+imgs.reduce((t,i)=>t+alt(i)+30,0)+40;
+  x.fillStyle='#fff';x.fillRect(0,0,W,c.height);
+  x.fillStyle='#0a0d12';x.fillRect(0,0,W,150);x.fillStyle='#0b3d91';x.fillRect(W-240,0,160,150);x.fillStyle='#ff6a13';x.fillRect(0,150,W,12);
+  x.fillStyle='#fff';x.font='italic bold 58px "Barlow Condensed",system-ui,sans-serif';x.fillText(titulo,M,95);
+  let y=240;x.fillStyle='#14202c';
+  for(const [t,b] of txt){fonte(b);x.fillText(t,M,y);y+=64}
+  for(const i of imgs){x.drawImage(i,M,y,W-2*M,alt(i));y+=alt(i)+30}
+  const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.9));
+  arquivo=new File([blob],'ranger.jpg',{type:'image/jpeg'});
+  $('#img').src=c.toDataURL('image/jpeg',.9);$('#ver').hidden=false;$('#ver').scrollTop=0;
+}
+async function enviarUso(i,fotos){
+  try{
+    fotos=fotos||(i.nfotos?await fotosDe(i.id):[]);
+    const data=new Date(+i.id).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+    const linhas=i.rapida?[[i.quem,1],[dt(i.dataP)],[`Volta rápida: ${i.km} km`],[`A repor: ${brl(i.custo)} (${num(i.litros,2)} L)`,1]]:i.tipo==='uso'?[[i.quem,1],[`Pegou em: ${dt(i.dataP)}`],[`Entregou em: ${dt(i.dataE)}`],[`Km: ${i.kmI} a ${i.kmF} (${i.km} km)`],[`Percurso: ${{misto:'cidade e estrada',cidade:'cidade',estrada:'estrada'}[i.rota]}`],
+      ...detalhe(i).map(t=>[t]),[`${vd(i)==='xre'?'Gasolina':'Diesel'} a repor: ${brl(i.custo)} (${num(i.litros,2)} L)`,1],[`Já abasteceu: ${brl(i.pago)}`],
+      [`Falta deste uso: ${brl(Math.max(0,i.custo-i.pago))}`,1],[`Pegou ${i.limpaP.toLowerCase()} e entregou ${i.limpaE.toLowerCase()}`],
+      [`Desgaste estimado: ${brl(i.pneu+i.oleo+i.outros)}`],...(i.obs?[[`Observação: ${i.obs}`,1]]:[])]
+      :[[i.quem,1],[data],[`Abasteceu ${brl(i.pago)}`,1]];
+    await imagem(NV[vd(i)]+(i.tipo==='uso'?': uso':': abastecimento'),linhas,fotos);
+  }catch(e){alert('Não consegui gerar a imagem. Tente de novo.')}
+}
+async function api(method,dado,id){
+  if(local){
+    if(method==='POST'&&dado.fotos){const{fotos,...r}=dado;memF[r.id]=fotos;gravar('f'+r.id,JSON.stringify(fotos));dado={...r,nfotos:fotos.length}}
+    if(method==='POST')itens=itens.filter(i=>i.id!==dado.id).concat(dado);
+    if(method==='DELETE')itens=itens.filter(i=>i.id!==id);
+    gravar('ranger',JSON.stringify(itens));return itens;
+  }
+  const r=await fetch('/api/viagens'+(id?'?id='+encodeURIComponent(id):''),{method,headers:{'x-pin':encodeURIComponent(pin),'Content-Type':'application/json'},body:dado&&JSON.stringify(dado)});
+  if(!r.ok)throw r.status;
+  return r.json();
+}
+async function carregar(){
+  pin=ler('pin')||'';
+  try{itens=await api('GET')}
+  catch(e){
+    if(e===401){pedirPin(pin?'PIN incorreto.':'');return}
+    if(!location.protocol.startsWith('http')){local=true;itens=JSON.parse(ler('ranger')||'[]')}
+    else{aviso(typeof e==='number'?`O banco de dados não respondeu (erro ${e}). Nada está sendo salvo.`:'Sem internet. Feche e abra o app quando tiver conexão.');return}
+  }
+  pronto=true;desenhar();
+}
+function pedirPin(msg){
+  aviso('');$('#aviso').hidden=false;
+  $('#aviso').innerHTML=msg+'<label>PIN da família<input id="pin" type="password"></label><button class="full" id="ok">Entrar</button>';
+  $('#ok').onclick=()=>{gravar('pin',$('#pin').value);pin=$('#pin').value;aviso('');carregar()};
+}
+const quemDe=f=>f.quem.value==='Terceiro'?(f.nomeT.value.replace(/[<>&"]/g,'').trim()||'Sem nome')+' (terceiro)':f.quem.value;
+const pessoas=()=>[...new Set([...NOMES,...itens.map(i=>i.quem).filter(Boolean)])];
+const dt=v=>v?new Date(v).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'não informada';
+const agora=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16);
+function terceiro(f){const t=f.quem.value==='Terceiro';f.querySelector('.terc').hidden=!t;f.nomeT.required=t}
+let veic=ler('veic')||'ranger';
+const NV={ranger:'Ranger XLT',xre:'XRE 190'},vd=i=>i.veic||'ranger';
+const nivel=n=>n==0?'reserva':n+(n==1?' risco':' riscos')+(n==6?' (completa)':n==3?' (metade)':'');
+const saldo=(n,v)=>itens.filter(i=>i.quem===n&&vd(i)===v).reduce((t,i)=>t+(i.custo||0)-(i.pago||0),0);
+const sit=v=>v>.01?'deve '+brl(v):v<-.01?'crédito '+brl(-v):'em dia';
+const ultOleo=()=>Math.max(+cfg.kmOleo||0,...itens.filter(i=>vd(i)==='xre'&&i.oleoT==='sim').map(i=>i.kmF));
+const BAT={achou:'encontrou batida ou arranhado',bateu:'bateu o veículo'};
+const extras=i=>[...(i.lavou?['Lavou o veículo']:[]),...(i.batida?['Avaria: '+BAT[i.batida]]:[]),...(i.manut?[`Manutenção: ${i.manut}${i.manutR?' ('+brl(i.manutR)+')':''}`]:[])];
+function relatorio(){
+  const f=$('#fRel').elements,q=f.rq.value,t=f.rt.value,v=f.rv.value,m=f.rm.value;
+  const r=itens.filter(i=>i.id!=='cfg'&&(!q||i.quem===q)&&(!v||vd(i)===v)&&(!m||(i.dataP||new Date(+i.id).toISOString()).startsWith(m))).sort((a,b)=>a.id.localeCompare(b.id));
+  const u=r.filter(i=>i.tipo==='uso'),soma=(a,k)=>a.reduce((x,i)=>x+(+i[k]||0),0),quando=i=>`${dt(i.dataP||+i.id)}, ${i.quem}, ${NV[vd(i)]}`;
+  const L=[[q||'Todos os usuários',1],[`${v?NV[v]:'Ranger e XRE'}, ${m?m.split('-').reverse().join('/'):'todo o período'}`]];
+  const ver=x=>t==='tudo'||t===x;
+  if(ver('km'))L.push(['Quilômetros e combustível',1],[`Usos: ${u.length}, sendo ${u.filter(i=>i.rapida).length} volta(s) rápida(s)`],...Object.keys(NV).filter(k=>!v||k===v).map(k=>{const a=u.filter(i=>vd(i)===k);return[`${NV[k]}: ${num(soma(a,'km'),0)} km, ${num(soma(a,'litros'),1)} L, ${brl(soma(a,'custo'))}`]}),[`Já abasteceu: ${brl(soma(r,'pago'))}`]);
+  if(ver('man')){const a=u.filter(i=>i.manut||i.oleoT==='sim');L.push([`Manutenções: ${a.length}`,1],[`Total informado: ${brl(soma(a,'manutR'))}`],...a.map(i=>[`${quando(i)}: ${[i.oleoT==='sim'?'troca de óleo':'',i.manut].filter(Boolean).join(', ')}`]))}
+  if(ver('lav')){const a=u.filter(i=>i.lavou);L.push([`Lavagens: ${a.length}`,1],...a.map(i=>[quando(i)]))}
+  if(ver('bat')){const a=u.filter(i=>i.batida);L.push([`Bateu: ${a.filter(i=>i.batida==='bateu').length}. Encontrou avaria: ${a.filter(i=>i.batida==='achou').length}`,1],...a.map(i=>[`${quando(i)}: ${BAT[i.batida]}${i.obs?'. '+i.obs:''}${i.nfotos?' (com foto)':''}`]))}
+  return L;
+}
+function mostrarRel(){
+  const s=$('#fRel').elements.rq,v=s.value;
+  s.innerHTML='<option value="">Todos</option>'+pessoas().map(n=>`<option>${n}</option>`).join('');s.value=v;
+  $('#saida').innerHTML=relatorio().map(([t,b])=>`<div style="margin-top:6px;${b?'font-weight:700':''}">${t.replace(/</g,'&lt;')}</div>`).join('');
+}
+const detalhe=i=>i.rapida?['Volta rápida (ida e volta)']:[...(vd(i)==='xre'?[`Combustível: pegou com ${nivel(i.nivP)}, entregou com ${nivel(i.nivE)}`,...(i.painel?[`Painel: ${num(i.painel)} km/l`]:[]),`Óleo: ${i.oleoT==='sim'?'trocado':'não foi necessário'}`]
+  :[`Autonomia: pegou com ${i.auto} km, entregou com ${i.autoF??'-'} km`,i.kml?`Consumo real: ${num(i.kml)} km/l`:'Calculado pela média de consumo']),...extras(i)];
+const kmRap=u=>u?itens.filter(i=>i.rapida&&vd(i)===veic&&i.id>u.id).reduce((t,i)=>t+i.km,0):0;
+function modo(){
+  const m=veic==='xre';
+  document.querySelectorAll('.r,.m').forEach(el=>{const off=el.classList.contains('m')!==m;el.hidden=off;el.querySelectorAll('input,select').forEach(i=>i.disabled=off)});
+  $('#tit').textContent=NV[veic];$('#sub').textContent=m?'Honda 2026, gasolina. Diário de bordo da família':'2017, diesel 4x4. Diário de bordo da família';
+  document.querySelectorAll('.veic button').forEach(b=>b.classList.toggle('on',b.dataset.v===veic));
+}
+const usos=()=>itens.filter(i=>i.tipo==='uso'&&!i.rapida&&vd(i)===veic).sort((a,b)=>a.kmF-b.kmF);
+function calcular(f){
+  const km=f.kmF.value-f.kmI.value,m=veic==='xre';
+  if(!f.kmI.value||!f.kmF.value||km<=0)return null;
+  const preco=+(m?cfg.precoM:cfg.preco),p=+f.painel.value;
+  let litros=km/(m?+cfg.moto:cfg[f.rota.value]),kml=null;
+  const custoMedia=Math.round(litros*preco*100)/100;
+  if(m){if(p>=20&&p<=50)litros=km/p}
+  else if(f.auto.value!==''&&f.autoF.value!==''&&km>=30){
+    const l=(f.auto.value-f.autoF.value)/cfg.misto+(f.ab.checked?(+f.pago.value||0)/preco:0);
+    if(l>0&&km/l>=5&&km/l<=15){litros=l;kml=km/l}
+  }
+  return{km,litros,kml,custoMedia,custo:Math.round(litros*preco*100)/100,pneu:km*(m?cfg.pneuM:cfg.pneu),oleo:km*(m?cfg.oleoM:cfg.oleo),outros:km*(m?cfg.outrosM:cfg.outros)};
+}
+function previa(){
+  const f=$('#fUso'),c=calcular(f),ult=usos().pop(),m=veic==='xre';
+  let h='';
+  const rk=kmRap(ult),gap=ult?f.kmI.value-ult.kmF:0;
+  if(ult&&f.kmI.value&&(gap<0||gap>rk*1.2+1))h+=`<p class="bad">O último uso terminou em ${ult.kmF} km. Confira o km inicial: alguém pode não ter registrado.</p>`;
+  if(m&&ultOleo()&&f.kmF.value-ultOleo()>=1000&&f.oleoT.value==='nao')h+=`<p class="bad">Já passou de 1000 km desde a última troca de óleo. Troque o óleo.</p>`;
+  if(c)h+=`<div class="box res"><div>Para repor, abasteça</div><div class="big">${brl(c.custo)}</div>
+  <div>${num(c.litros,2)} litros de ${m?'gasolina':'diesel S10'} para ${num(c.km,0)} km</div>
+  <p><b>${m?(f.nivP.value!==''?'Devolva com '+nivel(f.nivP.value)+', como pegou.':''):(f.auto.value?`Meta no painel: pelo menos ${f.auto.value} km de autonomia.`:'')}</b></p>
+  ${c.kml?`<p>Consumo real pelo painel: ${num(c.kml)} km/l. Pela média seria ${brl(c.custoMedia)}.</p>`:''}
+  <p class="mut">Desgaste estimado, à parte do combustível: pneus ${brl(c.pneu)}, óleo ${brl(c.oleo)}, outros ${brl(c.outros)}.</p></div>`;
+  $('#previa').innerHTML=h;
+}
+function desenhar(){
+  const f=$('#fUso'),ult=usos().pop();
+  itens.forEach(i=>{if(i.quem==='Alan Nixon')i.quem='Allan Nixon';if(i.quem==='Vitor Vinícius')i.quem='Victor Vinícius'});
+  cfg={...cfg,...itens.find(i=>i.id==='cfg')};
+  for(const e of $('#fCfg').elements)if(e.name)e.value=cfg[e.name];
+  if(!f.dataP.value)f.dataP.value=agora();
+  if(!f.dataE.value)f.dataE.value=agora();
+  terceiro(f);terceiro($('#fAb'));modo();
+  const o=ultOleo(),falta=o+1000-Math.max(o,usos().pop()?.kmF||0);
+  $('#oleoAv').innerHTML=veic!=='xre'?'':!o?'Informe em Ajustes o km da última troca de óleo.':falta>0?`Próxima troca de óleo em ${o+1000} km (faltam ${falta} km).`:'<span class="bad">Troca de óleo vencida.</span>';
+  if(ult&&!f.kmI.value&&!kmRap(ult))f.kmI.value=ult.kmF;
+  $('#saldos').innerHTML=pessoas().map(n=>{
+    const m=itens.filter(i=>i.quem===n),km=v=>m.filter(i=>vd(i)===v).reduce((t,i)=>t+(i.km||0),0),sujas=m.filter(i=>i.limpaP==='Limpa'&&i.limpaE==='Suja').length;
+    return`<div class="box"><b>${n}</b>${Object.keys(NV).map(v=>`<div class="row"><span>${NV[v]} (${num(km(v),0)} km)</span><b class="${saldo(n,v)>.01?'bad':''}">${sit(saldo(n,v))}</b></div>`).join('')}
+    <div class="mut">Entregou sujo tendo pego limpo: ${sujas} vez(es).</div></div>`}).join('');
+  const r=itens.filter(i=>i.kml&&vd(i)==='ranger'),rk=r.reduce((t,i)=>t+i.km,0),rl=r.reduce((t,i)=>t+i.litros,0);
+  if(r.length)$('#saldos').innerHTML+=`<div class="box res"><div class="row"><b>Consumo real da Ranger</b><b>${num(rk/rl)} km/l</b></div><div class="mut">Média de ${r.length} uso(s), ${num(rk,0)} km.</div></div>`;
+  $('#hist').innerHTML=itens.filter(i=>i.id!=='cfg'&&vd(i)===veic).sort((a,b)=>b.id.localeCompare(a.id)).map(i=>`<div class="box">
+    <div class="row"><b>${i.quem}</b><span class="mut">${new Date(+i.id).toLocaleDateString('pt-BR')}</span></div>
+    ${i.rapida?`<div><b>Volta rápida</b>: ${i.km} km, ${brl(i.custo)} (${num(i.litros,2)} L)</div>`:i.tipo==='uso'?`<div>${i.kmI} a ${i.kmF} km (${i.km} km), ${{misto:'cidade e estrada',cidade:'cidade',estrada:'estrada'}[i.rota]}</div>
+    <div>Pegou: ${dt(i.dataP)}. Entregou: ${dt(i.dataE)}</div>
+    <div>Combustível: ${brl(i.custo)} (${num(i.litros,2)} L). Abasteceu: ${brl(i.pago)}</div>
+    <div class="mut">${detalhe(i).join('. ')}. Pegou ${i.limpaP.toLowerCase()}, entregou ${i.limpaE.toLowerCase()}. Desgaste: ${brl(i.pneu+i.oleo+i.outros)}</div>`
+    :`<div>Abasteceu ${brl(i.pago)}</div>`}${i.nfotos?`<div class="mut">${i.nfotos} foto(s) anexada(s)</div>`:''}${i.obs?`<div>Obs.: ${i.obs.replace(/</g,'&lt;')}</div>`:''}<button class="full sec" data-env="${i.id}">Enviar no WhatsApp</button><button class="del" data-id="${i.id}">Apagar</button></div>`).join('')||'<p>Nenhum registro ainda. Comece na aba Novo uso.</p>';
+  mostrarRel();previa();
+}
+async function salvar(dado,btn){
+  if(!pronto)return alert('O app ainda não está conectado.');
+  if(btn)btn.disabled=true;
+  try{itens=await api('POST',dado);desenhar();return true}
+  catch(e){alert('Não salvou. Confira a internet e tente de novo.')}
+  finally{if(btn)btn.disabled=false}
+}
+document.querySelectorAll('[name=quem]').forEach(s=>s.innerHTML='<option value="">Escolha</option>'+[...NOMES,'Terceiro'].map(n=>`<option>${n}</option>`).join(''));
+$('#fUso').oninput=previa;
+document.querySelectorAll('[name=quem]').forEach(q=>q.onchange=()=>terceiro(q.form));
+$('#fUso').onsubmit=async e=>{
+  e.preventDefault();const f=e.target,c=calcular(f);
+  if(!c)return alert('O km final precisa ser maior que o inicial.');
+  const d={id:String(Date.now()),tipo:'uso',veic,quem:quemDe(f),dataP:f.dataP.value,dataE:f.dataE.value,kmI:+f.kmI.value,kmF:+f.kmF.value,...(veic==='xre'?{nivP:+f.nivP.value,nivE:+f.nivE.value,painel:+f.painel.value||0,oleoT:f.oleoT.value}:{auto:+f.auto.value,autoF:+f.autoF.value}),rota:f.rota.value,limpaP:f.limpaP.value,limpaE:f.limpaE.value,pago:+f.pago.value||0,...c};
+  if(d.dataE<d.dataP)return alert('A entrega não pode ser antes de pegar.');
+  const arqs=[...f.fotos.files];
+  if(arqs.length>3)return alert('Escolha no máximo 3 fotos.');
+  let fotos;
+  try{fotos=await Promise.all(arqs.map(reduzir))}catch(x){return alert('Uma das fotos não abriu. Escolha outra.')}
+  d.obs=f.obs.value.trim();d.lavou=f.lavou.value;d.batida=f.batida.value;
+  d.manut=f.manut.value.replace(/[<>&"]/g,'').trim();d.manutR=+f.manutR.value||0;if(fotos.length)d.fotos=fotos;
+  if(await salvar(d,e.submitter)){f.reset();desenhar();await enviarUso({...d,nfotos:fotos.length},fotos)}
+};
+$('#fAb').onsubmit=async e=>{
+  e.preventDefault();const f=e.target;
+  if(await salvar({id:String(Date.now()),tipo:'abast',veic,quem:quemDe(f),pago:+f.pago.value},e.submitter))f.reset();
+};
+$('#fCfg').onsubmit=async e=>{
+  e.preventDefault();const d={id:'cfg'};
+  for(const [k,v] of new FormData(e.target))d[k]=+v;
+  if(await salvar(d,e.submitter))alert('Ajustes salvos.');
+};
+$('#hist').onclick=async e=>{
+  const env=e.target.dataset.env;
+  if(env)return enviarUso(itens.find(i=>i.id===env));
+  const id=e.target.dataset.id;
+  if(!id)return;
+  if(!e.target.dataset.ok){e.target.dataset.ok=1;e.target.textContent='Toque de novo para apagar';return}
+  try{itens=await api('DELETE',null,id);desenhar()}catch(x){alert('Não apagou. Tente de novo.')}
+};
+$('#fechar').onclick=()=>$('#ver').hidden=true;
+$('#comp').onclick=async()=>{
+  if(navigator.canShare&&navigator.canShare({files:[arquivo]})){
+    try{await navigator.share({files:[arquivo]})}catch(e){}
+  }else{
+    const a=document.createElement('a');a.href=URL.createObjectURL(arquivo);a.download=arquivo.name;a.click();
+    alert('Imagem baixada. Anexe no grupo do WhatsApp.');
+  }
+};
+$('#envS').onclick=()=>imagem('Contas da família',[[new Date().toLocaleDateString('pt-BR')],...pessoas().flatMap(n=>[[n,1],...Object.keys(NV).map(v=>[NV[v]+': '+sit(saldo(n,v))])])]);
+document.querySelector('.veic').onclick=e=>{
+  const v=e.target.dataset.v;if(!v||v===veic)return;
+  veic=v;gravar('veic',v);$('#fUso').reset();$('#fAb').reset();desenhar();
+};
+$('#fRel').onchange=mostrarRel;
+$('#fRel').onsubmit=e=>e.preventDefault();
+$('#envR').onclick=()=>imagem('Relatório',relatorio());
+document.querySelector('nav').onclick=e=>{
+  const t=e.target.dataset.t;if(!t)return;
+  document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==t);
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b===e.target));
+};
+$('#vq').innerHTML='<option value="">Escolha</option>'+NOMES.map(n=>`<option>${n}</option>`).join('');
+$('#vq').value=ler('eu')||'';
+$('#vq').onchange=e=>gravar('eu',e.target.value);
+document.querySelectorAll('[data-rap]').forEach(b=>b.onclick=async()=>{
+  const quem=$('#vq').value,v=b.dataset.rap,m=v==='xre',km=6;
+  if(!quem)return alert('Escolha quem foi.');
+  const litros=km/(m?+cfg.moto:+cfg.cidade),custo=Math.round(litros*(m?cfg.precoM:cfg.preco)*100)/100;
+  const d={id:String(Date.now()),tipo:'uso',rapida:true,veic:v,quem,dataP:agora(),dataE:agora(),km,litros,custo,pago:0,pneu:km*(m?cfg.pneuM:cfg.pneu),oleo:km*(m?cfg.oleoM:cfg.oleo),outros:km*(m?cfg.outrosM:cfg.outros)};
+  if(await salvar(d,b))alert(`Volta rápida anotada (${NV[v]}). A repor: ${brl(custo)}`);
+});
+$('#notif').onclick=async()=>{
+  const quem=$('#vq').value;
+  if(!quem)return alert('Escolha seu nome em "Quem foi".');
+  if(local||!('serviceWorker' in navigator)||!('PushManager' in window))return alert('Este celular não permite ativar aqui. No iPhone, adicione o app à Tela de Início e abra por lá.');
+  try{
+    if(await Notification.requestPermission()!=='granted')return alert('Permita as notificações nas configurações do navegador.');
+    await navigator.serviceWorker.register('/sw.js');
+    const reg=await navigator.serviceWorker.ready,h={'x-pin':encodeURIComponent(pin),'Content-Type':'application/json'};
+    const r=await fetch('/api/push',{headers:h});if(!r.ok)throw 0;
+    const{chave}=await r.json();
+    const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:chave});
+    const p=await fetch('/api/push',{method:'POST',headers:h,body:JSON.stringify({quem,sub})});if(!p.ok)throw 0;
+    alert('Lembrete ativado neste celular.');
+  }catch(e){alert('Não consegui ativar. Confira a internet e tente de novo.')}
+};
+function abrirLembrete(){
+  const q=new URLSearchParams(location.search);
+  if(!q.get('valor'))return;
+  veic=q.get('v')==='xre'?'xre':'ranger';desenhar();
+  document.querySelector('[data-t=contas]').click();
+  const f=$('#fAb');f.quem.value=q.get('quem');f.pago.value=q.get('valor');
+  alert('Já abasteceu? Se sim, confira o valor e toque em "Salvar abastecimento".');
+  history.replaceState(null,'','/');
+}
+modo();
+carregar().then(()=>{if(pronto)abrirLembrete()});
+</script></body></html>
