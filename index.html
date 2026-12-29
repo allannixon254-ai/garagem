@@ -176,7 +176,7 @@ async function enviarUso(i,fotos){
   try{
     fotos=fotos||(i.nfotos?await fotosDe(i.id):[]);
     const data=new Date(+i.id).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
-    const linhas=i.rapida?[[i.quem,1],[dt(i.dataP)],['Volta rápida'],[`A repor: ${brl(i.custo)} (${num(i.litros,2)} L)`,1]]:i.tipo==='uso'?[[i.quem,1],[`Pegou em: ${dt(i.dataP)}`],[`Entregou em: ${dt(i.dataE)}`],[`Km: ${i.kmI} a ${i.kmF} (${i.km} km)`],[`Percurso: ${{misto:'cidade e estrada',cidade:'cidade',estrada:'estrada'}[i.rota]}`],
+    const linhas=i.gps?[[i.quem,1],[`${dt(i.dataP)} até ${dt(i.dataE)}`],[`Percorreu ${num(i.km,2)} km`,1],[`A repor: ${brl(i.custo)} (${num(i.litros,2)} L)`,1]]:i.rapida?[[i.quem,1],[dt(i.dataP)],['Volta rápida'],[`A repor: ${brl(i.custo)} (${num(i.litros,2)} L)`,1]]:i.tipo==='uso'?[[i.quem,1],[`Pegou em: ${dt(i.dataP)}`],[`Entregou em: ${dt(i.dataE)}`],[`Km: ${i.kmI} a ${i.kmF} (${i.km} km)`],[`Percurso: ${{misto:'cidade e estrada',cidade:'cidade',estrada:'estrada'}[i.rota]}`],
       ...detalhe(i).map(t=>[t]),[`${vd(i)==='xre'?'Gasolina':'Diesel'} a repor: ${brl(i.custo)} (${num(i.litros,2)} L)`,1],[`Já abasteceu: ${brl(i.pago)}`],
       [`Falta deste uso: ${brl(Math.max(0,i.custo-i.pago))}`,1],[`Pegou ${i.limpaP.toLowerCase()} e entregou ${i.limpaE.toLowerCase()}`],
       [`Desgaste estimado: ${brl(i.pneu+i.oleo+i.outros)}`],...(i.obs?[[`Observação: ${i.obs}`,1]]:[])]
@@ -240,16 +240,16 @@ function mostrarRel(){
   s.innerHTML='<option value="">Todos</option>'+pessoas().map(n=>`<option>${n}</option>`).join('');s.value=v;
   $('#saida').innerHTML=relatorio().map(([t,b])=>`<div style="margin-top:6px;${b?'font-weight:700':''}">${t.replace(/</g,'&lt;')}</div>`).join('');
 }
-const detalhe=i=>i.rapida?['Volta rápida']:[...(vd(i)==='xre'?[`Combustível: pegou com ${nivel(i.nivP)}, entregou com ${nivel(i.nivE)}`,...(i.painel?[`Painel: ${num(i.painel)} km/l`]:[]),`Óleo: ${i.oleoT==='sim'?'trocado':'não foi necessário'}`]
+const detalhe=i=>i.gps?['Rota pelo GPS']:i.rapida?['Volta rápida']:[...(vd(i)==='xre'?[`Combustível: pegou com ${nivel(i.nivP)}, entregou com ${nivel(i.nivE)}`,...(i.painel?[`Painel: ${num(i.painel)} km/l`]:[]),`Óleo: ${i.oleoT==='sim'?'trocado':'não foi necessário'}`]
   :[`Autonomia: pegou com ${i.auto} km, entregou com ${i.autoF??'-'} km`,i.kml?`Consumo real: ${num(i.kml)} km/l`:'Calculado pela média de consumo']),...extras(i)];
-const kmRap=u=>u?itens.filter(i=>i.rapida&&vd(i)===veic&&i.id>u.id).reduce((t,i)=>t+i.km,0):0;
+const kmRap=u=>u?itens.filter(i=>(i.rapida||i.gps)&&vd(i)===veic&&i.id>u.id).reduce((t,i)=>t+i.km,0):0;
 function modo(){
   const m=veic==='xre';
   document.querySelectorAll('.r,.m').forEach(el=>{const off=el.classList.contains('m')!==m;el.hidden=off;el.querySelectorAll('input,select').forEach(i=>i.disabled=off)});
   $('#tit').textContent=NV[veic];$('#sub').textContent=m?'Honda 2026, gasolina. Diário de bordo da família':'2017, diesel 4x4. Diário de bordo da família';
   document.querySelectorAll('.veic button').forEach(b=>b.classList.toggle('on',b.dataset.v===veic));
 }
-const usos=()=>itens.filter(i=>i.tipo==='uso'&&!i.rapida&&vd(i)===veic).sort((a,b)=>a.kmF-b.kmF);
+const usos=()=>itens.filter(i=>i.tipo==='uso'&&!i.rapida&&!i.gps&&vd(i)===veic).sort((a,b)=>a.kmF-b.kmF);
 function calcular(f){
   const km=f.kmF.value-f.kmI.value,m=veic==='xre';
   if(!f.kmI.value||!f.kmF.value||km<=0)return null;
@@ -295,7 +295,7 @@ function desenhar(){
   if(r.length)$('#saldos').innerHTML+=`<div class="box res"><div class="row"><b>Consumo real da Ranger</b><b>${num(rk/rl)} km/l</b></div><div class="mut">Média de ${r.length} uso(s), ${num(rk,0)} km.</div></div>`;
   $('#hist').innerHTML=itens.filter(i=>i.id!=='cfg'&&vd(i)===veic).sort((a,b)=>b.id.localeCompare(a.id)).map(i=>`<div class="box">
     <div class="row"><b>${i.quem}</b><span class="mut">${new Date(+i.id).toLocaleDateString('pt-BR')}</span></div>
-    ${i.rapida?`<div><b>Volta rápida</b>: ${brl(i.custo)} (${num(i.litros,2)} L)</div>`:i.tipo==='uso'?`<div>${i.kmI} a ${i.kmF} km (${i.km} km), ${{misto:'cidade e estrada',cidade:'cidade',estrada:'estrada'}[i.rota]}</div>
+    ${i.gps?`<div><b>Rota GPS</b>: ${num(i.km,2)} km, ${brl(i.custo)} (${num(i.litros,2)} L)</div>`:i.rapida?`<div><b>Volta rápida</b>: ${brl(i.custo)} (${num(i.litros,2)} L)</div>`:i.tipo==='uso'?`<div>${i.kmI} a ${i.kmF} km (${i.km} km), ${{misto:'cidade e estrada',cidade:'cidade',estrada:'estrada'}[i.rota]}</div>
     <div>Pegou: ${dt(i.dataP)}. Entregou: ${dt(i.dataE)}</div>
     <div>Combustível: ${brl(i.custo)} (${num(i.litros,2)} L). Abasteceu: ${brl(i.pago)}</div>
     <div class="mut">${detalhe(i).join('. ')}. Pegou ${i.limpaP.toLowerCase()}, entregou ${i.limpaE.toLowerCase()}. Desgaste: ${brl(i.pneu+i.oleo+i.outros)}</div>`
@@ -400,4 +400,4 @@ function abrirLembrete(){
 }
 modo();
 carregar().then(()=>{if(pronto)abrirLembrete()});
-</script></body></html>
+</script><script src="rota.js"></script></body></html>

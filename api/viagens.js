@@ -13,6 +13,14 @@ module.exports = async (req, res) => {
     return j.result;
   };
   try {
+    if (req.query.vivo) {
+      if (req.method === 'POST') {
+        const d = req.body;
+        await redis(d.fim ? ['HDEL', 'ranger:vivo', d.quem] : ['HSET', 'ranger:vivo', d.quem, JSON.stringify({ ...d, t: Date.now() })]);
+      }
+      const v = (await redis(['HGETALL', 'ranger:vivo'])) || [];
+      return res.status(200).json(v.filter((_, i) => i % 2).map((s) => JSON.parse(s)).filter((o) => Date.now() - o.t < 600000));
+    }
     if (req.method === 'GET' && req.query.fotos) {
       return res.status(200).json(JSON.parse((await redis(['GET', 'ranger:f:' + req.query.fotos])) || '[]'));
     }
