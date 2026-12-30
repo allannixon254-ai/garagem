@@ -65,18 +65,31 @@ $('#rGo').onclick = () => {
   tela(); seguir();
 };
 $('#rX').onclick = () => confirm('Cancelar a rota sem salvar?') && encerrar();
-$('#rFim').onclick = async (e) => {
+$('#rFim').onclick = () => {
   if (R.km < 0.05) return confirm('Quase nenhum movimento foi registrado. Descartar?') && encerrar();
-  const btn = e.target; btn.disabled = true;
-  try {
-    const m = R.v === 'xre', km = +R.km.toFixed(2), litros = km / (m ? +cfg.moto : +cfg.cidade);
-    const c = document.createElement('canvas'); c.width = c.height = 900;
-    await desenharMapa(c, R.pts);
-    const img = c.toDataURL('image/jpeg', .75);
-    const d = { id: String(Date.now()), tipo: 'uso', gps: true, veic: R.v, quem: R.quem, dataP: R.ini, dataE: agora(), km, litros, custo: Math.round(litros * (m ? cfg.precoM : cfg.preco) * 100) / 100, pago: 0, pneu: km * (m ? cfg.pneuM : cfg.pneu), oleo: km * (m ? cfg.oleoM : cfg.oleo), outros: km * (m ? cfg.outrosM : cfg.outros), fotos: [img] };
-    if (await salvar(d)) { encerrar(); await enviarUso({ ...d, nfotos: 1 }, [img]); }
-  } finally { btn.disabled = false; }
+  const P = { quem: R.quem, v: R.v, km: R.km, pts: enxugar(R.pts), ini: R.ini, fim: agora() };
+  gravar('pend', JSON.stringify(P)); encerrar(); preencher(P);
 };
+const lerPend = () => JSON.parse(ler('pend') || 'null');
+function preencher(P) {
+  veic = P.v; desenhar();
+  const f = $('#fUso');
+  f.quem.value = P.quem; terceiro(f); f.dataP.value = P.ini; f.dataE.value = P.fim;
+  const u = usos().pop();
+  f.kmI.value = u ? u.kmF : ''; f.kmF.value = u ? u.kmF + Math.max(1, Math.round(P.km)) : '';
+  $('#pendInfo').textContent = `O GPS marcou ${num(P.km, 2)} km. Confira o km inicial e o final, complete os dados e salve.`;
+  $('#pendRota').hidden = false; previa(); f.scrollIntoView();
+}
+function limparPend() { gravar('pend', ''); $('#pendRota').hidden = true; $('#envTraj').checked = false; }
+async function anexarTraj(fotos) {
+  const P = lerPend();
+  if (!P || !$('#envTraj').checked) return fotos;
+  const c = document.createElement('canvas'); c.width = c.height = 900;
+  await desenharMapa(c, P.pts);
+  return [c.toDataURL('image/jpeg', .75), ...fotos];
+}
+$('#pendX').onclick = () => confirm('Descartar o trajeto? Os dados do formulário continuam.') && limparPend();
+setTimeout(() => { const P = lerPend(); if (P && pronto) preencher(P); }, 2000);
 async function verVivos() {
   if (document.hidden || local) return;
   const l = await vivo().catch(() => []);

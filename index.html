@@ -77,6 +77,7 @@ nav button.on{color:#fff;background:#0b3d91;box-shadow:inset 0 5px #ff6a13}
 <label class="m">Trocou o óleo?<select name="oleoT" required><option value="nao">Não foi necessário (não atingiu a km)</option><option value="sim">Sim, troquei</option></select></label>
 <label class="r"><input name="ab" type="checkbox" style="width:auto"> Abasteci antes de anotar a autonomia de entrega</label>
 </fieldset>
+<div id="pendRota" hidden><p class="mut" id="pendInfo"></p><label><input type="checkbox" id="envTraj" style="width:auto"> Enviar o trajeto (mapa) junto</label><button type="button" class="del" id="pendX">Descartar o trajeto</button></div>
 <div id="previa"></div>
 <button class="full">Salvar uso</button>
 </form></section>
@@ -137,6 +138,7 @@ const aviso=t=>{$('#aviso').textContent=t;$('#aviso').hidden=!t};
 
 const memF={};
 async function fotosDe(id){
+  const o=pendentes().find(o=>o.d&&o.d.id===id);if(o)return o.d.fotos||[];
   if(local)return memF[id]||JSON.parse(ler('f'+id)||'[]');
   const r=await fetch('/api/viagens?fotos='+id,{headers:{'x-pin':encodeURIComponent(pin)}});
   if(!r.ok)throw r.status;
@@ -184,7 +186,40 @@ async function enviarUso(i,fotos){
     await imagem(NV[vd(i)]+(i.tipo==='uso'?': uso':': abastecimento'),linhas,fotos);
   }catch(e){alert('Não consegui gerar a imagem. Tente de novo.')}
 }
-async function api(method,dado,id){
+const pendentes=()=>JSON.parse(ler('fila')||'[]');
+const semFotos=d=>{const{fotos,...r}=d;return fotos?{...r,nfotos:fotos.length}:r};
+const aplicar=(l,o)=>o.m==='POST'?l.filter(i=>i.id!==o.d.id).concat(semFotos(o.d)):l.filter(i=>i.id!==o.id);
+const semRede=e=>typeof e!=='number'||e>=500;
+const SEM='Sem internet: o que você salvar fica neste celular e é enviado quando a conexão voltar.';
+let enviando;
+function enviarFila(){
+  return enviando||(enviando=(async()=>{
+    let o;
+    while((o=pendentes()[0])){
+      try{await rede(o.m,o.d,o.id)}catch(e){if(semRede(e)||e===401||e===404)throw e}
+      localStorage.setItem('fila',JSON.stringify(pendentes().slice(1)));
+    }
+  })().finally(()=>enviando=null));
+}
+async function api(m,d,id){
+  if(local)return rede(m,d,id);
+  try{
+    await enviarFila();
+    const l=await rede(m,d,id);gravar('cache',JSON.stringify(l));aviso('');return l;
+  }catch(e){
+    if(m==='GET'||!semRede(e))throw e;
+    const o={m,d,id};
+    localStorage.setItem('fila',JSON.stringify([...pendentes(),o]));
+    aviso(SEM);return aplicar(itens,o);
+  }
+}
+async function sincronizar(){
+  if(local||!pronto||!navigator.onLine)return;
+  try{itens=await api('GET');desenhar()}catch(e){}
+}
+addEventListener('online',sincronizar);setInterval(sincronizar,30000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+async function rede(method,dado,id){
   if(local){
     if(method==='POST'&&dado.fotos){const{fotos,...r}=dado;memF[r.id]=fotos;gravar('f'+r.id,JSON.stringify(fotos));dado={...r,nfotos:fotos.length}}
     if(method==='POST')itens=itens.filter(i=>i.id!==dado.id).concat(dado);
@@ -201,6 +236,7 @@ async function carregar(){
   catch(e){
     if(e===401){pedirPin(pin?'PIN incorreto.':'');return}
     if(!location.protocol.startsWith('http')){local=true;itens=JSON.parse(ler('ranger')||'[]')}
+    else if(semRede(e)&&ler('cache')){itens=pendentes().reduce(aplicar,JSON.parse(ler('cache')));aviso(SEM)}
     else{aviso(typeof e==='number'?`O banco de dados não respondeu (erro ${e}). Nada está sendo salvo.`:'Sem internet. Feche e abra o app quando tiver conexão.');return}
   }
   pronto=true;desenhar();
@@ -322,8 +358,9 @@ $('#fUso').onsubmit=async e=>{
   let fotos;
   try{fotos=await Promise.all(arqs.map(reduzir))}catch(x){return alert('Uma das fotos não abriu. Escolha outra.')}
   d.obs=f.obs.value.trim();d.lavou=f.lavou.value;d.batida=f.batida.value;
-  d.manut=f.manut.value.replace(/[<>&"]/g,'').trim();d.manutR=+f.manutR.value||0;if(fotos.length)d.fotos=fotos;
-  if(await salvar(d,e.submitter)){f.reset();desenhar();await enviarUso({...d,nfotos:fotos.length},fotos)}
+  d.manut=f.manut.value.replace(/[<>&"]/g,'').trim();d.manutR=+f.manutR.value||0;try{fotos=await anexarTraj(fotos)}catch(x){}
+  if(fotos.length)d.fotos=fotos;
+  if(await salvar(d,e.submitter)){limparPend();f.reset();desenhar();await enviarUso({...d,nfotos:fotos.length},fotos)}
 };
 $('#fAb').onsubmit=async e=>{
   e.preventDefault();const f=e.target;
